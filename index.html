@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ripple Tank Simulator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0a0e1a;color:#c8d6e5;min-height:100vh;overflow-x:hidden}
+.hidden{display:none!important}
+#landing{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+#landing h1{font-size:2.4em;margin-bottom:8px;background:linear-gradient(135deg,#4cc9f0,#4361ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:800}
+.subtitle{color:#7f8fa6;margin-bottom:36px;font-size:1.05em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;max-width:940px;width:100%}
+.card{background:linear-gradient(135deg,#141b2d,#1a2744);border:1px solid #2a3a5c;border-radius:14px;padding:28px 20px;cursor:pointer;transition:all .3s;text-align:center}
+.card:hover{transform:translateY(-4px);border-color:#4cc9f0;box-shadow:0 8px 28px rgba(76,201,240,.14)}
+.card h3{font-size:1.2em;margin-bottom:6px;color:#e0e0e0}
+.card p{color:#7f8fa6;font-size:.88em;line-height:1.4}
+.card .ico{font-size:2.4em;margin-bottom:12px}
+#simPage{min-height:100vh;display:flex;flex-direction:column}
+.shdr{display:flex;align-items:center;padding:10px 16px;background:#0d1117;border-bottom:1px solid #1a2744;gap:12px}
+.shdr h2{flex:1;font-size:1.1em;color:#e0e0e0}
+.btn{background:#1a2744;border:1px solid #2a3a5c;color:#c8d6e5;padding:7px 14px;border-radius:7px;cursor:pointer;font-size:.88em;transition:all .2s}
+.btn:hover{background:#2a3a5c;border-color:#4cc9f0}
+.btn.act{background:#4361ee;border-color:#4361ee;color:#fff}
+.btn.pri{background:#4361ee;border-color:#4361ee;color:#fff}
+.sbody{display:flex;flex:1;min-height:0}
+.cwrap{flex:1;display:flex;align-items:center;justify-content:center;padding:10px;background:#080c14;position:relative;min-width:0}
+#mc{border:1px solid #1a2744;border-radius:4px;cursor:crosshair;max-width:100%;height:auto}
+.cpan{width:260px;padding:12px;background:#0d1117;border-left:1px solid #1a2744;overflow-y:auto;display:flex;flex-direction:column;gap:10px;flex-shrink:0}
+.cg{background:#141b2d;border-radius:9px;padding:10px 12px}
+.cg h4{font-size:.75em;text-transform:uppercase;letter-spacing:.8px;color:#4cc9f0;margin-bottom:7px}
+.cr{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.cr label{font-size:.84em;color:#a0aec0}
+.cr span{font-size:.84em;color:#4cc9f0;min-width:38px;text-align:right}
+input[type=range]{width:100%;margin:3px 0;accent-color:#4cc9f0}
+.bg{display:flex;gap:5px;flex-wrap:wrap}
+.bg .btn{flex:1;text-align:center;padding:5px 6px;font-size:.82em;min-width:0}
+.tr{display:flex;align-items:center;gap:7px;font-size:.84em;margin-top:4px}
+.tg{width:38px;height:20px;background:#1a2744;border-radius:10px;cursor:pointer;position:relative;border:1px solid #2a3a5c;transition:all .3s;flex-shrink:0}
+.tg.on{background:#4361ee;border-color:#4361ee}
+.tg::after{content:'';width:14px;height:14px;background:#c8d6e5;border-radius:50%;position:absolute;top:2px;left:2px;transition:all .3s}
+.tg.on::after{left:20px}
+.psec{display:flex;gap:10px;padding:8px 12px;background:#0d1117;border-top:1px solid #1a2744;flex-wrap:wrap;align-items:flex-start}
+.pgw{flex:1;min-width:220px}
+.pgw h4{font-size:.72em;text-transform:uppercase;letter-spacing:.7px;color:#4cc9f0;margin-bottom:3px}
+#pc{width:100%;height:90px;background:#0a0e1a;border:1px solid #1a2744;border-radius:4px}
+.ipan{min-width:180px;display:flex;flex-direction:column;gap:3px;font-size:.82em}
+.ir{display:flex;justify-content:space-between;padding:3px 7px;background:#141b2d;border-radius:4px}
+.ir .lb{color:#7f8fa6}
+.ir .vl{color:#4cc9f0;font-weight:600}
+.note{font-size:.78em;color:#7f8fa6;line-height:1.35;margin-top:4px}
+#ho{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(13,17,23,.96);border:1px solid #2a3a5c;border-radius:12px;padding:18px;max-width:400px;font-size:.88em;line-height:1.5;z-index:10}
+@media(max-width:800px){
+.sbody{flex-direction:column}
+.cpan{width:100%;border-left:none;border-top:1px solid #1a2744;max-height:280px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
+.cpan .cg{flex:1;min-width:180px}
+.cards{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){.cards{grid-template-columns:1fr}#landing h1{font-size:1.7em}}
+</style>
+</head>
+<body>
+
+<div id="landing">
+<h1>🌊 Ripple Tank Simulator</h1>
+<p class="subtitle">Interactive water wave demonstrations for Hong Kong DSE Physics</p>
+<div class="cards">
+<div class="card" onclick="startSim('reflection')"><div class="ico">↗️</div><h3>Reflection</h3><p>Observe how water waves reflect off barriers following the law of reflection.</p></div>
+<div class="card" onclick="startSim('refraction')"><div class="ico">📐</div><h3>Refraction</h3><p>Explore how waves bend when entering shallow regions with different speeds.</p></div>
+<div class="card" onclick="startSim('diffraction')"><div class="ico">🌀</div><h3>Diffraction</h3><p>See how waves spread out when passing through gaps or around edges.</p></div>
+<div class="card" onclick="startSim('interference')"><div class="ico">〰️</div><h3>Interference</h3><p>Discover constructive and destructive interference from two coherent sources.</p></div>
+</div>
+</div>
+
+<div id="simPage" class="hidden">
+<div class="shdr">
+<button class="btn" onclick="goBack()">← Menu</button>
+<h2 id="sTitle">Simulation</h2>
+<button class="btn" id="ovBtn" onclick="togOv()">👁 Overlays ON</button>
+<button class="btn" onclick="toggleHelp()">? Help</button>
+</div>
+<div class="sbody">
+<div class="cwrap">
+<canvas id="mc" width="600" height="450"></canvas>
+<div id="ho" class="hidden"><p id="ht"></p><button class="btn pri" onclick="toggleHelp()" style="margin-top:10px;width:100%">Got it</button></div>
+</div>
+<div class="cpan">
+<div class="cg"><h4>Wave Source</h4>
+<div class="cr"><label>Frequency</label><span id="fV">2.0 Hz</span></div>
+<input type="range" id="fS" min="0.5" max="5" step="0.1" value="2" oninput="setF(this.value)">
+<div class="cr"><label>Amplitude</label><span id="aV">5.0</span></div>
+<input type="range" id="aS" min="1" max="10" step="0.5" value="5" oninput="setA(this.value)">
+</div>
+<div class="cg"><h4>Playback</h4>
+<div class="bg">
+<button class="btn" id="pBtn" onclick="togPlay()">⏸ Pause</button>
+<button class="btn" onclick="doReset()">↺ Reset</button>
+</div>
+<div class="cr" style="margin-top:6px"><label>Speed</label><span id="sV">1.0×</span></div>
+<input type="range" id="sS" min="0.5" max="3" step="0.5" value="1" oninput="setSp(this.value)">
+</div>
+<div class="cg"><h4>View</h4>
+<div class="bg">
+<button class="btn act" id="tvB" onclick="setVw('top')">Top View</button>
+<button class="btn" id="svB" onclick="setVw('side')">Side View</button>
+</div>
+<div class="tr"><div class="tg" id="arT" onclick="togAr()"></div><label>Show wave direction</label></div>
+</div>
+<div id="mC"></div>
+</div>
+</div>
+<div class="psec">
+<div class="pgw">
+<h4>📍 Probe — click or drag the red crosshair on the canvas</h4>
+<canvas id="pc" width="500" height="90"></canvas>
+</div>
+<div class="ipan" id="iP"></div>
+</div>
+</div>
+
+<script>
+const GW=200,GH=150,CS=3,CW=GW*CS,CH=GH*CS,AB=12;
+const VD=0.48,VS=0.28,DMP=0.997;
+let M=null,run=false,sT=0,fr=2,am=5,sp=1,tv=true,ar=false,showOv=true;
+let cu,pv,vl,ba;
+let pGX=150,pGY=75,pH=[];
+const PHL=300;
+let rB={x1:130,y1:25,x2:145,y2:125};
+let rfR={x:85,y:20,w:40,h:110,a:0.3};
+let dBX=100,dGW=30,dGY=75,dEM=false;
+let iS=[{x:70,y:50},{x:70,y:100}];
+let drg=null,drO={x:0,y:0};
+let mc,mx,pc,px2,aId=null;
+
+function iG(){cu=new Float32Array(GW*GH);pv=new Float32Array(GW*GH);vl=new Float32Array(GW*GH).fill(VD);ba=new Uint8Array(GW*GH)}
+function doReset(){cu.fill(0);pv.fill(0);vl.fill(VD);ba.fill(0);sT=0;pH=[];sM();uI()}
+function om(){return fr*0.065}
+function av(){return am*0.4}
+
+function step(){
+  sT++;
+  const w=om(),a=av(),v=a*Math.sin(w*sT);
+  const nx=new Float32Array(GW*GH);
+  for(let y=1;y<GH-1;y++){for(let x=1;x<GW-1;x++){
+    const i=y*GW+x;if(ba[i])continue;
+    const c2=vl[i]*vl[i];
+    const lap=cu[i-1]+cu[i+1]+cu[i-GW]+cu[i+GW]-4*cu[i];
+    const dx=Math.min(x,GW-1-x),dy=Math.min(y,GH-1-y),d=Math.min(dx,dy);
+    let dm=DMP;if(d<AB)dm*=(d/AB);
+    nx[i]=(2*cu[i]-pv[i]+c2*lap)*dm;
+  }}
+  if(M==='interference'){
+    for(const s of iS){const sx=Math.round(s.x),sy=Math.round(s.y);
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const bx=sx+dx,by=sy+dy;
+        if(bx>=0&&bx<GW&&by>=0&&by<GH&&!ba[by*GW+bx])nx[by*GW+bx]=v;
+      }
+    }
+  }else{
+    const sx=AB+3;
+    for(let y=AB;y<GH-AB;y++){const i=y*GW+sx;if(!ba[i])nx[i]=v;}
+  }
+  pv=cu;cu=nx;
+  const pi=Math.round(pGY)*GW+Math.round(pGX);
+  pH.push((pi>=0&&pi<GW*GH)?cu[pi]:0);
+  if(pH.length>PHL)pH.shift();
+}
+
+/* ===== OVERLAY DRAWING HELPERS ===== */
+
+function drawBigArrow(x1,y1,x2,y2,color,label){
+  mx.save();
+  const ddx=x2-x1,ddy=y2-y1,len=Math.sqrt(ddx*ddx+ddy*ddy);
+  if(len<2){mx.restore();return}
+  const ux=ddx/len,uy=ddy/len,hl=20,hw=10;
+
+  // glow
+  mx.globalAlpha=0.13;mx.strokeStyle=color;mx.lineWidth=18;mx.lineCap='round';
+  mx.beginPath();mx.moveTo(x1,y1);mx.lineTo(x2,y2);mx.stroke();
+
+  // animated dashed shaft
+  mx.globalAlpha=0.92;mx.lineWidth=5;mx.setLineDash([14,7]);
+  mx.lineDashOffset=-Date.now()*0.02;mx.strokeStyle=color;
+  mx.beginPath();mx.moveTo(x1,y1);mx.lineTo(x2-ux*hl*.7,y2-uy*hl*.7);mx.stroke();
+  mx.setLineDash([]);
+
+  // solid shaft core
+  mx.globalAlpha=0.55;mx.lineWidth=2.5;mx.strokeStyle='#fff';
+  mx.beginPath();mx.moveTo(x1,y1);mx.lineTo(x2-ux*hl*.7,y2-uy*hl*.7);mx.stroke();
+
+  // arrowhead
+  mx.globalAlpha=0.95;mx.fillStyle=color;
+  mx.beginPath();mx.moveTo(x2,y2);
+  mx.lineTo(x2-ux*hl-uy*hw,y2-uy*hl+ux*hw);
+  mx.lineTo(x2-ux*hl+uy*hw,y2-uy*hl-ux*hw);mx.closePath();mx.fill();
+
+  // arrowhead white outline
+  mx.strokeStyle='rgba(255,255,255,0.5)';mx.lineWidth=1.5;mx.stroke();
+
+  if(label){
+    const lx=(x1+x2)/2+uy*22,ly=(y1+y2)/2-ux*22;
+    mx.globalAlpha=1;mx.font='bold 13px sans-serif';
+    const tw=mx.measureText(label).width;
+    mx.fillStyle='rgba(0,0,0,0.78)';mx.strokeStyle=color;mx.lineWidth=1;
+    const bx2=lx-5,by2=ly-15,bw=tw+10,bh=20;
+    mx.beginPath();mx.roundRect(bx2,by2,bw,bh,4);mx.fill();mx.stroke();
+    mx.fillStyle=color;mx.fillText(label,lx,ly);
+  }
+  mx.restore();
+}
+
+function drawLambda(cx,cy,lambdaPx,color,label){
+  mx.save();
+  const pulse=0.72+0.28*Math.sin(Date.now()*0.004);
+  const half=Math.min(lambdaPx/2,110);
+  const th=14;
+
+  // background
+  mx.globalAlpha=0.55;mx.fillStyle='rgba(0,0,0,0.55)';
+  mx.beginPath();mx.roundRect(cx-half-8,cy-th-24,half*2+16,th*2+32,6);mx.fill();
+
+  mx.globalAlpha=pulse;mx.strokeStyle=color;mx.fillStyle=color;
+
+  // pulsing glow
+  mx.shadowColor=color;mx.shadowBlur=10;
+
+  // ticks
+  mx.lineWidth=3;
+  mx.beginPath();mx.moveTo(cx-half,cy-th);mx.lineTo(cx-half,cy+th);mx.stroke();
+  mx.beginPath();mx.moveTo(cx+half,cy-th);mx.lineTo(cx+half,cy+th);mx.stroke();
+
+  // connecting line
+  mx.lineWidth=2;mx.setLineDash([4,3]);mx.lineDashOffset=-Date.now()*0.008;
+  mx.beginPath();mx.moveTo(cx-half+9,cy);mx.lineTo(cx+half-9,cy);mx.stroke();
+  mx.setLineDash([]);
+
+  // arrow tips
+  mx.beginPath();mx.moveTo(cx-half,cy);mx.lineTo(cx-half+9,cy-5);mx.lineTo(cx-half+9,cy+5);mx.closePath();mx.fill();
+  mx.beginPath();mx.moveTo(cx+half,cy);mx.lineTo(cx+half-9,cy-5);mx.lineTo(cx+half-9,cy+5);mx.closePath();mx.fill();
+
+  // label
+  mx.shadowBlur=0;mx.globalAlpha=1;mx.font='bold 12px sans-serif';mx.textAlign='center';
+  mx.fillStyle=color;mx.fillText(label,cx,cy-th-8);
+  mx.textAlign='left';
+  mx.restore();
+}
+
+function gWD(){return 2*Math.PI*VD/om()}
+function gWS(){return 2*Math.PI*VS/om()}
+
+function drawOverlays(){
+  if(!showOv)return;
+  const wD=gWD(),wS=gWS(),wDPx=wD*CS,wSPx=wS*CS;
+  if(M==='reflection')drawRefOv(wDPx,wD);
+  else if(M==='refraction')drawRfrOv(wDPx,wSPx,wD,wS);
+  else if(M==='diffraction')drawDifOv(wDPx,wD);
+  else if(M==='interference')drawIntOv(wDPx,wD);
+}
+
+function drawRefOv(wDPx,wD){
+  const bx2=rB.x2-rB.x1,by2=rB.y2-rB.y1,bl=Math.sqrt(bx2*bx2+by2*by2)||1;
+  const midGX=(rB.x1+rB.x2)/2,midGY=(rB.y1+rB.y2)/2;
+  let nnx=-by2/bl,nny=bx2/bl;
+  if(nnx>0){nnx=-nnx;nny=-nny}
+  const dix=1,diy=0,dt=dix*nnx+diy*nny;
+  const drx=dix-2*dt*nnx,dry=diy-2*dt*nny;
+  const mPx=midGX*CS,mPy=midGY*CS,al=110;
+
+  // incident arrow
+  const cX=mPx+nnx*18,cY=mPy+nny*18;
+  drawBigArrow(cX-dix*al,cY-diy*al,cX,cY,'#ff9f43','Incident ray');
+
+  // reflected arrow
+  const rSx=mPx-nnx*18,rSy=mPy-nny*18;
+  drawBigArrow(rSx,rSy,rSx+drx*al,rSy+dry*al,'#00d2d3','Reflected ray');
+
+  // angle arcs
+  mx.save();mx.translate(mPx,mPy);
+  const nAng=Math.atan2(nny,nnx);
+  const iAng=Math.atan2(-diy,-dix);
+  const rAng=Math.atan2(dry,drx);
+  const angI=Math.abs(nAng-iAng);
+  mx.strokeStyle='#ff9f43';mx.lineWidth=1.5;mx.globalAlpha=0.7;mx.setLineDash([3,3]);
+  mx.beginPath();mx.arc(0,0,35,Math.min(nAng,iAng),Math.max(nAng,iAng));mx.stroke();
+  mx.fillStyle='#ff9f43';mx.font='11px sans-serif';mx.globalAlpha=0.85;
+  mx.fillText('θᵢ',Math.cos((nAng+iAng)/2)*42-6,Math.sin((nAng+iAng)/2)*42+4);
+
+  mx.strokeStyle='#00d2d3';
+  mx.beginPath();mx.arc(0,0,30,Math.min(nAng,rAng),Math.max(nAng,rAng));mx.stroke();
+  mx.fillStyle='#00d2d3';
+  mx.fillText('θᵣ',Math.cos((nAng+rAng)/2)*38-6,Math.sin((nAng+rAng)/2)*38+4);
+  mx.setLineDash([]);mx.restore();
+
+  // incident λ
+  const ilx=(cX-dix*al+cX)/2,ily=Math.max(45,mPy-70);
+  drawLambda(ilx,ily,wDPx,'#ff9f43','λᵢ = '+wD.toFixed(1)+' cells');
+
+  // reflected λ
+  const rlx=rSx+drx*al*0.45,rly=Math.min(CH-45,rSy+dry*al*0.45+55);
+  drawLambda(Math.max(80,Math.min(CW-80,rlx)),rly,wDPx,'#00d2d3','λᵣ = '+wD.toFixed(1)+' (same!)');
+}
+
+function drawRfrOv(wDPx,wSPx,wD,wS){
+  const cx2=(rfR.x+rfR.w/2)*CS,cy=(rfR.y+rfR.h/2)*CS;
+  const alpha=rfR.a;
+  const nix=Math.cos(alpha),niy=Math.sin(alpha);
+  const cosI=nix,sinI2=1-cosI*cosI;
+  const ratio=VS/VD,sinR2=ratio*ratio*sinI2;
+  const cosR=sinR2<=1?Math.sqrt(1-sinR2):0;
+
+  // refracted direction (vector Snell)
+  let rdx=ratio+( ratio*cosI-cosR)*nix;
+  let rdy=(ratio*cosI-cosR)*niy;
+  const rl=Math.sqrt(rdx*rdx+rdy*rdy)||1;rdx/=rl;rdy/=rl;
+
+  const entryX=rfR.x*CS,exitX=(rfR.x+rfR.w)*CS;
+
+  // incident arrow (deep region)
+  drawBigArrow(50,cy,entryX-12,cy,'#ff9f43','Incident ray');
+
+  // refracted arrow (inside shallow block)
+  drawBigArrow(entryX+8,cy,entryX+8+rdx*70,cy+rdy*70,'#55efc4','Refracted ray');
+
+  // transmitted arrow (exits block, parallel to incident)
+  drawBigArrow(exitX+12,cy+15,exitX+12+90,cy+15,'#a29bfe','Transmitted ray');
+
+  // deep λ
+  drawLambda(entryX/2,cy-55,wDPx,'#ff9f43','λ₁ = '+wD.toFixed(1)+' (deep)');
+
+  // shallow λ
+  drawLambda(cx2,cy+55,wSPx,'#55efc4','λ₂ = '+wS.toFixed(1)+' (shallow)');
+
+  // transmitted λ (same as deep)
+  drawLambda(exitX+60,cy-55,wDPx,'#a29bfe','λ₃ = '+wD.toFixed(1)+' (same as λ₁)');
+
+  // v label
+  mx.save();mx.globalAlpha=0.85;mx.font='bold 11px sans-serif';
+  mx.fillStyle='rgba(0,0,0,0.7)';mx.fillRect(entryX/2-30,cy+18,60,18);
+  mx.fillStyle='#ff9f43';mx.textAlign='center';mx.fillText('v = fast',entryX/2,cy+32);
+  mx.fillStyle='rgba(0,0,0,0.7)';mx.fillRect(cx2-30,cy-42,60,18);
+  mx.fillStyle='#55efc4';mx.fillText('v = slow',cx2,cy-28);
+  mx.textAlign='left';mx.restore();
+}
+
+function drawDifOv(wDPx,wD){
+  const bxC=dBX*CS,gC=dGY*CS;
+  const al=80;
+
+  // incident arrow
+  drawBigArrow(50,gC,bxC-18,gC,'#ff9f43','Incident ray');
+
+  if(dEM){
+    // single edge: waves spread around the edge
+    const edgeY=dGY*CS;
+    const angs=[-25,0,25,50,75];
+    for(let i=0;i<angs.length;i++){
+      const a=angs[i]*Math.PI/180;
+      drawBigArrow(bxC+12,edgeY,bxC+12+Math.cos(a)*al,edgeY+Math.sin(a)*al,'#fd79a8',i===1?'Diffracted rays':'');
+    }
+  }else{
+    // gap: fan of arrows from gap center
+    const spreadDeg=Math.min(75,Math.max(20,(wD/dGW)*45));
+    const n=7;
+    for(let i=0;i<n;i++){
+      const t=(i/(n-1))-0.5;
+      const a=t*spreadDeg*2*Math.PI/180;
+      drawBigArrow(bxC+12,gC,bxC+12+Math.cos(a)*al,gC+Math.sin(a)*al,'#fd79a8',i===Math.floor(n/2)?'Diffracted rays':'');
+    }
+  }
+
+  // λ before gap
+  drawLambda(bxC/2,gC-50,wDPx,'#ff9f43','λ = '+wD.toFixed(1)+' cells');
+
+  // λ after gap (same!)
+  drawLambda(bxC+al+30,gC-50,wDPx,'#fd79a8','λ = '+wD.toFixed(1)+' (same!)');
+
+  // gap/λ ratio
+  if(!dEM){
+    mx.save();mx.globalAlpha=0.9;mx.font='bold 12px sans-serif';mx.textAlign='center';
+    const ratioTxt='gap/λ = '+(dGW/wD).toFixed(2);
+    const tw=mx.measureText(ratioTxt).width;
+    mx.fillStyle='rgba(0,0,0,0.75)';mx.fillRect(bxC-tw/2-5,gC+30,tw+10,20);
+    mx.fillStyle='#f8e71c';mx.fillText(ratioTxt,bxC,gC+46);
+    mx.textAlign='left';mx.restore();
+  }
+}
+
+function drawIntOv(wDPx,wD){
+  const colors=['#ff9f43','#a29bfe'];
+  const labels=['S₁ wave','S₂ wave'];
+  for(let i=0;i<iS.length;i++){
+    const sx=iS[i].x*CS,sy=iS[i].y*CS;
+    const angs=[-30,-5,20,45];
+    for(let j=0;j<angs.length;j++){
+      const a=angs[j]*Math.PI/180;
+      drawBigArrow(sx,sy,sx+Math.cos(a)*75,sy+Math.sin(a)*75,colors[i],j===1?labels[i]:'');
+    }
+  }
+  // λ marker between sources
+  const mx2=(iS[0].x+iS[1].x)/2*CS+70;
+  const my2=(iS[0].y+iS[1].y)/2*CS;
+  drawLambda(mx2,my2,wDPx,'#4cc9f0','λ = '+wD.toFixed(1)+' cells');
+
+  // constructive/destructive labels
+  mx.save();mx.globalAlpha=0.8;mx.font='bold 11px sans-serif';mx.textAlign='center';
+  mx.fillStyle='rgba(0,0,0,0.7)';mx.fillRect(CW-115,15,108,42);
+  mx.fillStyle='#5efc82';mx.fillText('Bright = constructive',CW-61,30);
+  mx.fillStyle='#ff6b6b';mx.fillText('Dark = destructive',CW-61,48);
+  mx.textAlign='left';mx.restore();
+}
+
+function drawSideOverlays(){
+  if(!showOv)return;
+  const wD=gWD(),wDPx=wD*CS,wS=gWS(),wSPx=wS*CS;
+  // wavelength bracket at top of side view
+  drawLambda(CW/4,28,wDPx,'#4cc9f0','λ = '+wD.toFixed(1)+' cells');
+  if(M==='refraction'){
+    drawLambda(CW*3/4,28,wSPx,'#55efc4','λ_shallow = '+wS.toFixed(1));
+  }
+}
+
+/* ===== RENDERING ===== */
+
+function rTop(){
+  const id=mx.createImageData(CW,CH),d=id.data,ma=av()*2||1;
+  for(let py=0;py<CH;py++){const gy=~~(py/CS);for(let px=0;px<CW;px++){
+    const gx=~~(px/CS),gi=gy*GW+gx,pi=(py*CW+px)*4;
+    if(ba[gi]){d[pi]=55;d[pi+1]=60;d[pi+2]=72;d[pi+3]=255;continue}
+    const n=Math.max(-1,Math.min(1,cu[gi]/ma)),t=(n+1)*.5;
+    let r=10+t*180,g=20+t*210,b=60+t*195;
+    if(M==='refraction'&&vl[gi]<VD-.05){r=r*.7+35;g=g*.85+10;b*=.6}
+    d[pi]=r;d[pi+1]=g;d[pi+2]=b;d[pi+3]=255;
+  }}
+  mx.putImageData(id,0,0);
+
+  if(M==='reflection'){
+    mx.strokeStyle='#ffe066';mx.lineWidth=3;mx.beginPath();
+    mx.moveTo(rB.x1*CS,rB.y1*CS);mx.lineTo(rB.x2*CS,rB.y2*CS);mx.stroke();
+    dH(rB.x1*CS,rB.y1*CS);dH(rB.x2*CS,rB.y2*CS);
+    const bx2=rB.x2-rB.x1,by2=rB.y2-rB.y1,bl2=Math.sqrt(bx2*bx2+by2*by2)||1;
+    const nx2=-by2/bl2,ny2=bx2/bl2;
+    const midx=(rB.x1+rB.x2)/2*CS,midy=(rB.y1+rB.y2)/2*CS;
+    mx.strokeStyle='rgba(255,255,255,0.35)';mx.lineWidth=1.5;mx.setLineDash([5,5]);
+    mx.beginPath();mx.moveTo(midx-nx2*50,midy-ny2*50);mx.lineTo(midx+nx2*50,midy+ny2*50);mx.stroke();mx.setLineDash([]);
+    mx.fillStyle='rgba(255,255,255,0.45)';mx.font='11px sans-serif';mx.fillText('normal',midx+nx2*52,midy+ny2*52);
+  }
+  if(M==='refraction'){
+    mx.save();const cx2=(rfR.x+rfR.w/2)*CS,cy=(rfR.y+rfR.h/2)*CS;
+    mx.translate(cx2,cy);mx.rotate(rfR.a);
+    mx.strokeStyle='rgba(255,255,100,.55)';mx.lineWidth=2;mx.setLineDash([5,5]);
+    mx.strokeRect(-rfR.w*CS/2,-rfR.h*CS/2,rfR.w*CS,rfR.h*CS);mx.setLineDash([]);
+    mx.fillStyle='rgba(255,255,100,.06)';mx.fillRect(-rfR.w*CS/2,-rfR.h*CS/2,rfR.w*CS,rfR.h*CS);
+    mx.restore();
+    mx.fillStyle='rgba(255,255,100,.5)';mx.font='11px sans-serif';
+    mx.fillText('Shallow region',rfR.x*CS+4,(rfR.y+rfR.h/2)*CS);
+  }
+  if(M==='diffraction'){
+    // draw gap/edge markers
+    mx.strokeStyle='rgba(255,200,50,0.4)';mx.lineWidth=1;mx.setLineDash([3,3]);
+    if(!dEM){
+      const gy1=(dGY-Math.round(dGW/2))*CS,gy2=(dGY+Math.round(dGW/2))*CS;
+      mx.beginPath();mx.moveTo(dBX*CS,gy1);mx.lineTo(dBX*CS+30,gy1);mx.stroke();
+      mx.beginPath();mx.moveTo(dBX*CS,gy2);mx.lineTo(dBX*CS+30,gy2);mx.stroke();
+    }
+    mx.setLineDash([]);
+  }
+  if(M==='interference'){
+    for(let i=0;i<iS.length;i++){const s=iS[i];
+      mx.beginPath();mx.arc(s.x*CS,s.y*CS,8,0,Math.PI*2);
+      mx.fillStyle='#ffe066';mx.fill();mx.strokeStyle='#b8860b';mx.lineWidth=2;mx.stroke();
+      mx.fillStyle='#000';mx.font='bold 10px sans-serif';mx.textAlign='center';mx.textBaseline='middle';
+      mx.fillText('S'+(i+1),s.x*CS,s.y*CS);mx.textAlign='left';mx.textBaseline='alphabetic';
+    }
+  }
+  if(M!=='interference'){
+    const sx=(AB+3)*CS;mx.strokeStyle='rgba(255,100,100,.4)';mx.lineWidth=2;
+    mx.beginPath();mx.moveTo(sx,AB*CS);mx.lineTo(sx,(GH-AB)*CS);mx.stroke();
+    mx.fillStyle='rgba(255,100,100,.5)';mx.font='10px sans-serif';mx.fillText('Source',sx+4,AB*CS+12);
+  }
+  if(ar)dAr();
+
+  // draw overlays AFTER wave pattern and barriers
+  drawOverlays();
+
+  dPM();
+}
+
+function dH(x,y){mx.beginPath();mx.arc(x,y,6,0,Math.PI*2);mx.fillStyle='#ffe066';mx.fill();mx.strokeStyle='#b8860b';mx.lineWidth=2;mx.stroke()}
+
+function dAr(){
+  const st=12;mx.lineWidth=1;
+  for(let gy=st;gy<GH-st;gy+=st){for(let gx=st;gx<GW-st;gx+=st){
+    const i=gy*GW+gx;if(ba[i])continue;
+    const dux=(cu[i+1]-cu[i-1])*.5,duy=(cu[i+GW]-cu[i-GW])*.5,dut=cu[i]-pv[i];
+    let fx=-dut*dux,fy=-dut*duy;const mg=Math.sqrt(fx*fx+fy*fy);
+    if(mg<.0002)continue;fx/=mg;fy/=mg;
+    const len=7,ppx=gx*CS,ppy=gy*CS,ex=ppx+fx*len,ey=ppy+fy*len;
+    mx.strokeStyle='rgba(255,255,255,.45)';mx.beginPath();mx.moveTo(ppx,ppy);mx.lineTo(ex,ey);mx.stroke();
+    mx.fillStyle='rgba(255,255,255,.45)';mx.beginPath();
+    const ax=fx*3,ay=fy*3;
+    mx.moveTo(ex,ey);mx.lineTo(ex-ax-ay*.5,ey-ay+ax*.5);mx.lineTo(ex-ax+ay*.5,ey-ay-ax*.5);mx.fill();
+  }}
+}
+
+function dPM(){
+  const ppx=pGX*CS,ppy=pGY*CS;mx.strokeStyle='#ff4444';mx.lineWidth=2;
+  mx.beginPath();mx.moveTo(ppx-9,ppy);mx.lineTo(ppx+9,ppy);mx.stroke();
+  mx.beginPath();mx.moveTo(ppx,ppy-9);mx.lineTo(ppx,ppy+9);mx.stroke();
+  mx.beginPath();mx.arc(ppx,ppy,5,0,Math.PI*2);mx.stroke();
+  mx.fillStyle='rgba(255,68,68,.6)';mx.font='10px sans-serif';mx.fillText('Probe',ppx+8,ppy-8);
+}
+
+function rSide(){
+  mx.fillStyle='#080c14';mx.fillRect(0,0,CW,CH);
+  const gy=Math.round(pGY),midY=CH/2,scY=CH*.35/(av()||1);
+  mx.strokeStyle='rgba(255,255,255,.06)';mx.lineWidth=1;
+  for(let y=0;y<=CH;y+=CH/8){mx.beginPath();mx.moveTo(0,y);mx.lineTo(CW,y);mx.stroke()}
+  mx.strokeStyle='rgba(255,255,255,.2)';mx.setLineDash([5,5]);
+  mx.beginPath();mx.moveTo(0,midY);mx.lineTo(CW,midY);mx.stroke();mx.setLineDash([]);
+  mx.fillStyle='rgba(255,255,255,.25)';mx.font='11px sans-serif';
+  mx.fillText('0',4,midY-4);mx.fillText('+',4,midY-scY*av()*.8);mx.fillText('−',4,midY+scY*av()*.8);
+  for(let gx=0;gx<GW;gx++){const i=gy*GW+gx;
+    if(ba[i]){mx.fillStyle='rgba(70,70,85,.7)';mx.fillRect(gx*CS,0,CS,CH)}
+    if(M==='refraction'&&vl[i]<VD-.05){mx.fillStyle='rgba(80,160,80,.12)';mx.fillRect(gx*CS,0,CS,CH)}
+  }
+  mx.beginPath();mx.strokeStyle='#4cc9f0';mx.lineWidth=2.5;
+  for(let gx=0;gx<GW;gx++){const i=gy*GW+gx,v=ba[i]?0:cu[i],ppx=gx*CS,ppy=midY-v*scY;gx===0?mx.moveTo(ppx,ppy):mx.lineTo(ppx,ppy)}
+  mx.stroke();mx.lineTo(CW,midY);mx.lineTo(0,midY);mx.closePath();mx.fillStyle='rgba(76,201,240,.08)';mx.fill();
+
+  // side view wavelength overlays
+  drawSideOverlays();
+
+  const ppx2=pGX*CS;mx.strokeStyle='#ff4444';mx.lineWidth=2;mx.setLineDash([3,3]);
+  mx.beginPath();mx.moveTo(ppx2,0);mx.lineTo(ppx2,CH);mx.stroke();mx.setLineDash([]);
+  mx.fillStyle='#ff4444';mx.font='10px sans-serif';mx.fillText('Probe',ppx2+4,14);
+  mx.fillStyle='#7f8fa6';mx.font='11px sans-serif';mx.textAlign='left';
+  mx.fillText('Side View — cross-section at probe Y',10,CH-8);mx.textAlign='left';
+}
+
+function rPG(){
+  const c=pc,x=px2,w=c.width,h=c.height;x.fillStyle='#0a0e1a';x.fillRect(0,0,w,h);
+  const midY=h/2,ma=av()*2||1,scY2=h*.38/ma;
+  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;x.setLineDash([3,3]);
+  x.beginPath();x.moveTo(0,midY);x.lineTo(w,midY);x.stroke();x.setLineDash([]);
+  if(pH.length>1){x.beginPath();x.strokeStyle='#ff6b6b';x.lineWidth=1.5;
+    const st=w/PHL;for(let i=0;i<pH.length;i++){const ppx=i*st,ppy=midY-pH[i]*scY2;i===0?x.moveTo(ppx,ppy):x.lineTo(ppx,ppy)}x.stroke()}
+  x.fillStyle='#7f8fa6';x.font='10px sans-serif';x.textAlign='left';x.fillText('Displacement ↑',4,10);x.textAlign='right';x.fillText('Time →',w-4,h-4);x.textAlign='left';
+}
+
+/* ===== BARRIER SETUP ===== */
+
+function sM(){ba.fill(0);vl.fill(VD);
+  if(M==='reflection')sRef();
+  else if(M==='refraction')sRfr();
+  else if(M==='diffraction')sDif();
+  uMC();uI();
+}
+
+function sRef(){rL(Math.round(rB.x1),Math.round(rB.y1),Math.round(rB.x2),Math.round(rB.y2),1)}
+
+function sRfr(){
+  const cx2=rfR.x+rfR.w/2,cy=rfR.y+rfR.h/2,hw=rfR.w/2,hh=rfR.h/2;
+  const ca=Math.cos(rfR.a),sa=Math.sin(rfR.a);
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    const dx=x-cx2,dy=y-cy,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca;
+    if(Math.abs(lx)<=hw&&Math.abs(ly)<=hh)vl[y*GW+x]=VS;
+  }
+}
+
+function sDif(){
+  if(dEM){for(let y=0;y<GH;y++){if(y<dGY){for(let dx=-1;dx<=1;dx++){const bx2=dBX+dx;if(bx2>=0&&bx2<GW)ba[y*GW+bx2]=1}}}}
+  else{const hg=Math.round(dGW/2);for(let y=0;y<GH;y++){if(y<dGY-hg||y>dGY+hg){for(let dx=-1;dx<=1;dx++){const bx2=dBX+dx;if(bx2>=0&&bx2<GW)ba[y*GW+bx2]=1}}}}
+}
+
+function rL(x1,y1,x2,y2,th){
+  const dx=Math.abs(x2-x1),dy=Math.abs(y2-y1),sx=x1<x2?1:-1,sy=y1<y2?1:-1;
+  let er=dx-dy,ccx=x1,ccy=y1;
+  for(;;){for(let ty=-th;ty<=th;ty++)for(let tx=-th;tx<=th;tx++){
+    const bx2=ccx+tx,by2=ccy+ty;if(bx2>=0&&bx2<GW&&by2>=0&&by2<GH)ba[by2*GW+bx2]=1}
+    if(ccx===x2&&ccy===y2)break;const e2=2*er;if(e2>-dy){er-=dy;ccx+=sx}if(e2<dx){er+=dx;ccy+=sy}}
+}
+
+function uMC(){
+  const mc2=document.getElementById('mC');let h='';
+  if(M==='reflection'){
+    h=`<div class="cg"><h4>Reflection</h4><p class="note">Drag yellow handles to rotate the barrier. Observe: θᵢ = θᵣ. Speed and wavelength remain unchanged after reflection.</p></div>`;
+  }else if(M==='refraction'){
+    h=`<div class="cg"><h4>Refraction — Shallow Block</h4>
+    <p class="note">Drag the block on the canvas to reposition.</p>
+    <div class="cr"><label>Block Angle</label><span id="raV">${Math.round(rfR.a*180/Math.PI)}°</span></div>
+    <input type="range" min="-60" max="60" step="1" value="${Math.round(rfR.a*180/Math.PI)}" oninput="rfR.a=this.value*Math.PI/180;document.getElementById('raV').textContent=this.value+'°';rbM()">
+    <div class="cr"><label>Block Width</label><span id="rwV">${rfR.w}</span></div>
+    <input type="range" min="15" max="80" step="5" value="${rfR.w}" oninput="rfR.w=+this.value;document.getElementById('rwV').textContent=this.value;rbM()">
+    <div class="cr"><label>Block Height</label><span id="rhV">${rfR.h}</span></div>
+    <input type="range" min="30" max="140" step="5" value="${rfR.h}" oninput="rfR.h=+this.value;document.getElementById('rhV').textContent=this.value;rbM()">
+    </div>`;
+  }else if(M==='diffraction'){
+    h=`<div class="cg"><h4>Diffraction</h4>
+    <div class="tr"><div class="tg ${dEM?'on':''}" onclick="dEM=!dEM;this.classList.toggle('on');uMC();rbM()"></div><label>Single edge mode</label></div>
+    <div class="cr" style="margin-top:6px"><label>${dEM?'Edge Y position':'Gap Width'}</label><span id="gV">${dEM?dGY:dGW}</span></div>
+    <input type="range" min="${dEM?10:4}" max="${dEM?140:80}" step="2" value="${dEM?dGY:dGW}" oninput="uDP(this.value)">
+    <div class="cr"><label>Barrier X</label><span id="bxV">${dBX}</span></div>
+    <input type="range" min="40" max="170" step="2" value="${dBX}" oninput="dBX=+this.value;document.getElementById('bxV').textContent=this.value;rbM()">
+    <p class="note">Maximum diffraction when gap ≈ λ. Speed & λ unchanged after passing through.</p></div>`;
+  }else if(M==='interference'){
+    h=`<div class="cg"><h4>Interference</h4><p class="note">Drag S1 and S2 on the canvas. Both sources are coherent. Bright = constructive, dark = destructive.</p>
+    <div class="ir" style="margin-top:6px"><span class="lb">Separation</span><span class="vl" id="spV">—</span></div></div>`;
+  }
+  mc2.innerHTML=h;
+}
+
+function uDP(v){if(dEM)dGY=+v;else dGW=+v;document.getElementById('gV').textContent=v;rbM()}
+function rbM(){ba.fill(0);vl.fill(VD);sM()}
+
+function uI(){
+  const ip=document.getElementById('iP'),w=om();
+  const lD=(2*Math.PI*VD/w).toFixed(1),lS=(2*Math.PI*VS/w).toFixed(1);
+  const vdD=(VD*20).toFixed(1),vsD=(VS*20).toFixed(1);
+  const pi=Math.round(pGY)*GW+Math.round(pGX);
+  const pv2=(pi>=0&&pi<GW*GH)?cu[pi]:0;
+  let h=`<div class="ir"><span class="lb">Frequency</span><span class="vl">${fr.toFixed(1)} Hz</span></div>`;
+  if(M==='reflection'){
+    h+=`<div class="ir"><span class="lb">Incident v</span><span class="vl">${vdD} u/s</span></div>
+    <div class="ir"><span class="lb">Reflected v</span><span class="vl">${vdD} u/s ✓</span></div>
+    <div class="ir"><span class="lb">Incident λ</span><span class="vl">${lD} cells</span></div>
+    <div class="ir"><span class="lb">Reflected λ</span><span class="vl">${lD} cells ✓</span></div>`;
+  }else if(M==='refraction'){
+    h+=`<div class="ir"><span class="lb">Deep v</span><span class="vl">${vdD} u/s</span></div>
+    <div class="ir"><span class="lb">Shallow v</span><span class="vl">${vsD} u/s</span></div>
+    <div class="ir"><span class="lb">Deep λ</span><span class="vl">${lD} cells</span></div>
+    <div class="ir"><span class="lb">Shallow λ</span><span class="vl">${lS} cells</span></div>
+    <div class="ir"><span class="lb">v₁/v₂</span><span class="vl">${(VD/VS).toFixed(2)}</span></div>`;
+  }else if(M==='diffraction'){
+    h+=`<div class="ir"><span class="lb">Speed</span><span class="vl">${vdD} u/s</span></div>
+    <div class="ir"><span class="lb">λ</span><span class="vl">${lD} cells</span></div>`;
+    if(!dEM)h+=`<div class="ir"><span class="lb">Gap / λ</span><span class="vl">${(dGW/parseFloat(lD)).toFixed(2)}</span></div>`;
+  }else if(M==='interference'){
+    const dx=iS[1].x-iS[0].x,dy=iS[1].y-iS[0].y,sep=Math.sqrt(dx*dx+dy*dy).toFixed(1);
+    h+=`<div class="ir"><span class="lb">Speed</span><span class="vl">${vdD} u/s</span></div>
+    <div class="ir"><span class="lb">λ</span><span class="vl">${lD} cells</span></div>
+    <div class="ir"><span class="lb">Separation</span><span class="vl">${sep} cells</span></div>`;
+    const sv=document.getElementById('spV');if(sv)sv.textContent=sep;
+  }
+  h+=`<div class="ir"><span class="lb">Probe disp.</span><span class="vl">${pv2.toFixed(3)}</span></div>`;
+  ip.innerHTML=h;
+}
+
+/* ===== MAIN CONTROLS ===== */
+
+function startSim(m){
+  M=m;document.getElementById('landing').classList.add('hidden');document.getElementById('simPage').classList.remove('hidden');
+  const t={reflection:'Reflection of Water Waves',refraction:'Refraction of Water Waves',diffraction:'Diffraction of Water Waves',interference:'Interference of Water Waves'};
+  document.getElementById('sTitle').textContent=t[m];
+  iG();mc=document.getElementById('mc');mx=mc.getContext('2d');
+  pc=document.getElementById('pc');px2=pc.getContext('2d');
+  fr=2;am=5;sp=1;tv=true;ar=false;showOv=true;
+  document.getElementById('fS').value=2;document.getElementById('aS').value=5;document.getElementById('sS').value=1;
+  document.getElementById('fV').textContent='2.0 Hz';document.getElementById('aV').textContent='5.0';document.getElementById('sV').textContent='1.0×';
+  document.getElementById('tvB').classList.add('act');document.getElementById('svB').classList.remove('act');
+  document.getElementById('arT').classList.remove('on');
+  document.getElementById('ovBtn').textContent='👁 Overlays ON';document.getElementById('ovBtn').classList.add('act');
+  pGX=150;pGY=75;pH=[];
+  rB={x1:130,y1:25,x2:145,y2:125};rfR={x:85,y:20,w:40,h:110,a:0.3};
+  dBX=100;dGW=30;dGY=75;dEM=false;iS=[{x:70,y:50},{x:70,y:100}];
+  sM();run=true;document.getElementById('pBtn').textContent='⏸ Pause';sL();
+}
+
+function goBack(){run=false;if(aId)cancelAnimationFrame(aId);aId=null;
+  document.getElementById('simPage').classList.add('hidden');document.getElementById('landing').classList.remove('hidden');M=null}
+
+function setF(v){fr=+v;document.getElementById('fV').textContent=(+v).toFixed(1)+' Hz';uI()}
+function setA(v){am=+v;document.getElementById('aV').textContent=(+v).toFixed(1)}
+function setSp(v){sp=+v;document.getElementById('sV').textContent=(+v).toFixed(1)+'×'}
+function togPlay(){run=!run;document.getElementById('pBtn').textContent=run?'⏸ Pause':'▶ Play'}
+function setVw(v){tv=v==='top';document.getElementById('tvB').classList.toggle('act',tv);document.getElementById('svB').classList.toggle('act',!tv)}
+function togAr(){ar=!ar;document.getElementById('arT').classList.toggle('on')}
+function togOv(){showOv=!showOv;const b=document.getElementById('ovBtn');b.textContent=showOv?'👁 Overlays ON':'👁 Overlays OFF';b.classList.toggle('act',showOv)}
+
+let hVis=false;
+const hT={reflection:'Drag the yellow handles to position and rotate the reflective barrier. The dashed line shows the normal. The overlay arrows and λ brackets show that the angle of incidence equals the angle of reflection, and that speed and wavelength remain unchanged after reflection. Toggle overlays with the 👁 button.',
+refraction:'Drag the dashed rectangle to reposition the shallow water block. Use the Angle slider to tilt it. The orange arrow shows the incident ray, green shows the refracted ray (bent toward normal in slower medium), and purple shows the transmitted ray exiting the block. Notice λ₂ < λ₁ inside the shallow region while frequency stays constant.',
+diffraction:'Adjust the gap width using the slider. When gap ≈ λ, maximum diffraction occurs. The pink arrows fan out from the gap, showing how waves spread into the shadow region. The λ brackets confirm wavelength is unchanged before and after the gap. The gap/λ ratio is displayed on the canvas.',
+interference:'Drag S1 and S2 to reposition the two coherent point sources. Arrows radiate from each source. Bright bands = constructive interference, dark bands = destructive. The λ bracket shows the common wavelength. Move the probe to measure displacement at any point.'};
+function toggleHelp(){hVis=!hVis;const o=document.getElementById('ho');if(hVis){document.getElementById('ht').textContent=hT[M]||'';o.classList.remove('hidden')}else o.classList.add('hidden')}
+
+/* ===== MOUSE / TOUCH ===== */
+
+function c2g(e){const r=mc.getBoundingClientRect(),sx=CW/r.width,sy=CH/r.height;return{gx:(e.clientX-r.left)*sx/CS,gy:(e.clientY-r.top)*sy/CS}}
+function dst(a,b,c,d){return Math.sqrt((c-a)**2+(d-b)**2)}
+
+document.addEventListener('mousedown',oD);document.addEventListener('mousemove',oM);document.addEventListener('mouseup',oU);
+document.addEventListener('touchstart',e=>{if(M){e.preventDefault();oD(e.touches[0])}},{passive:false});
+document.addEventListener('touchmove',e=>{if(M){e.preventDefault();oM(e.touches[0])}},{passive:false});
+document.addEventListener('touchend',oU);
+
+function oD(e){
+  if(!mc||!M)return;const{gx,gy}=c2g(e);
+  if(M==='reflection'){
+    if(dst(gx,gy,rB.x1,rB.y1)<6){drg='r1';return}
+    if(dst(gx,gy,rB.x2,rB.y2)<6){drg='r2';return}
+  }
+  if(M==='refraction'){
+    const cx2=rfR.x+rfR.w/2,cy=rfR.y+rfR.h/2,dx=gx-cx2,dy=gy-cy;
+    const ca=Math.cos(rfR.a),sa=Math.sin(rfR.a),lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca;
+    if(Math.abs(lx)<=rfR.w/2+3&&Math.abs(ly)<=rfR.h/2+3){drg='rf';drO={x:gx-rfR.x,y:gy-rfR.y};return}
+  }
+  if(M==='interference'){for(let i=0;i<iS.length;i++){if(dst(gx,gy,iS[i].x,iS[i].y)<6){drg='i'+i;return}}}
+  if(dst(gx,gy,pGX,pGY)<6){drg='pr';return}
+  pGX=Math.max(2,Math.min(GW-3,gx));pGY=Math.max(2,Math.min(GH-3,gy));pH=[];drg='pr';
+}
+
+function oM(e){
+  if(!mc||!M||!drg)return;const{gx,gy}=c2g(e);
+  const cgx=Math.max(3,Math.min(GW-4,gx)),cgy=Math.max(3,Math.min(GH-4,gy));
+  if(drg==='r1'){rB.x1=cgx;rB.y1=cgy;ba.fill(0);sRef()}
+  else if(drg==='r2'){rB.x2=cgx;rB.y2=cgy;ba.fill(0);sRef()}
+  else if(drg==='rf'){rfR.x=Math.max(0,Math.min(GW-rfR.w,cgx-drO.x));rfR.y=Math.max(0,Math.min(GH-rfR.h,cgy-drO.y));vl.fill(VD);sRfr()}
+  else if(drg==='i0'){iS[0].x=cgx;iS[0].y=cgy;uI()}
+  else if(drg==='i1'){iS[1].x=cgx;iS[1].y=cgy;uI()}
+  else if(drg==='pr'){pGX=cgx;pGY=cgy;pH=[]}
+}
+
+function oU(){drg=null}
+
+/* ===== ANIMATION LOOP ===== */
+
+function sL(){
+  if(aId)cancelAnimationFrame(aId);
+  let fc=0;
+  function lp(){
+    if(run){const st=Math.max(1,Math.round(sp*3));for(let i=0;i<st;i++)step()}
+    if(tv)rTop();else rSide();
+    rPG();fc++;if(fc%15===0)uI();
+    aId=requestAnimationFrame(lp);
+  }
+  lp();
+}
+
+// roundRect polyfill
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);
+    this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();
+  };
+}
+</script>
+</body>
+</html>
